@@ -54,7 +54,7 @@ The starter node is in `custom-nodes/nodes/HelloWorld/HelloWorld.node.ts`. It ad
 
 The Docker build installs the n8n node CLI, compiles the TypeScript package, and copies its `dist` files into a custom n8n image. Both the main process and workers use that same image, so the node is available in the editor and when workflows execute. The Docker image build needs internet access the first time to install the CLI.
 
-For local node development with watch mode, install Node.js 22 or newer, then run these commands from `custom-nodes`:
+For local node development with watch mode, install Node.js 24 or newer, then run these commands from `custom-nodes`:
 
 ```sh
 npm install

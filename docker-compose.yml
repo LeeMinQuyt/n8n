@@ -35,7 +35,6 @@ services:
       - "5678:5678"
     environment:
       EXECUTIONS_MODE: queue
-      OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS: "true"
       DB_TYPE: postgresdb
       DB_POSTGRESDB_HOST: postgres
       DB_POSTGRESDB_PORT: 5432
