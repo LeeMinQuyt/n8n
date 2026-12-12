@@ -16,9 +16,6 @@
   ],
   "n8n": {
     "n8nNodesApiVersion": 1,
-    "credentials": [
-      "dist/credentials/N8nDatabaseReadOnlyApi.credentials.js"
-    ],
     "nodes": [
       "dist/nodes/HelloWorld/HelloWorld.node.js",
       "dist/nodes/N8nDatabaseViewer/N8nDatabaseViewer.node.js"
