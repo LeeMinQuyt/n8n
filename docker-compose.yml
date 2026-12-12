@@ -26,7 +26,11 @@ services:
     restart: unless-stopped
 
   n8n:
-    image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:-latest}
+    image: local-n8n:${N8N_VERSION:-latest}
+    build:
+      context: .
+      args:
+        N8N_VERSION: ${N8N_VERSION:-latest}
     ports:
       - "5678:5678"
     environment:
@@ -53,7 +57,11 @@ services:
     restart: unless-stopped
 
   n8n-worker:
-    image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:-latest}
+    image: local-n8n:${N8N_VERSION:-latest}
+    build:
+      context: .
+      args:
+        N8N_VERSION: ${N8N_VERSION:-latest}
     command: worker
     environment:
       EXECUTIONS_MODE: queue

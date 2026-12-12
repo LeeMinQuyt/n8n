@@ -1,4 +1,6 @@
 .env
 .env.*
 !.env.example
+custom-nodes/node_modules/
+custom-nodes/dist/
 

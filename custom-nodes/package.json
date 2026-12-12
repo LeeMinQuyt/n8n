@@ -1,0 +1,29 @@
+{
+  "name": "n8n-nodes-local",
+  "version": "0.1.0",
+  "description": "Private custom nodes for this n8n instance",
+  "license": "UNLICENSED",
+  "keywords": [
+    "n8n-community-node-package"
+  ],
+  "scripts": {
+    "build": "n8n-node build",
+    "dev": "n8n-node dev",
+    "lint": "n8n-node lint"
+  },
+  "files": [
+    "dist"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "nodes": [
+      "dist/nodes/HelloWorld/HelloWorld.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@n8n/node-cli": "*"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}
