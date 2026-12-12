@@ -63,6 +63,22 @@ npm run dev
 
 The CLI starts a development n8n instance; use a separate development database/volume if you don't want to share production workflows.
 
+### Browse the n8n PostgreSQL database
+
+The **n8n Database Viewer** custom node can list user tables and read up to 500 rows from a selected table. It doesn't accept arbitrary SQL. It uses a separate PostgreSQL login with `SELECT` privileges, so it can't change n8n's stored data.
+
+1. Set `N8N_READER_PASSWORD` in `.env` to a strong password.
+2. Create or refresh the read-only database role:
+
+   ```sh
+   docker compose --profile tools run --rm n8n-db-reader-setup
+   ```
+
+3. In n8n, create a credential of type **n8n Database (read-only)** with host `postgres`, port `5432`, database `n8n`, user `n8n_reader`, and the `N8N_READER_PASSWORD` value from `.env`. Leave SSL off for the private Compose network.
+4. Add **n8n Database Viewer** to a workflow. Choose **List Tables** or **Read Rows**. For example, `public` / `workflow_entity` contains saved workflows.
+
+The node returns database values as workflow output. Treat execution data and exported results as sensitive. Credential secrets in the database remain encrypted; this viewer doesn't decrypt them.
+
 `docker compose down` preserves named volumes. To permanently delete the database, Redis queue, and n8n local data, use `docker compose down -v`.
 
 ## Configuration

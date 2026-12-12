@@ -84,6 +84,25 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  n8n-db-reader-setup:
+    image: postgres:16-alpine
+    profiles: [tools]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      PGUSER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      N8N_READER_USER: ${N8N_READER_USER:-n8n_reader}
+      N8N_READER_PASSWORD: ${N8N_READER_PASSWORD:?Set N8N_READER_PASSWORD in .env}
+    volumes:
+      - ./scripts:/setup:ro
+    entrypoint: ["/bin/sh", "/setup/run_n8n_reader_setup.sh"]
+    restart: "no"
+
 volumes:
   postgres_data:
   redis_data:
