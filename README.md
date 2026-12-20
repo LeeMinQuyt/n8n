@@ -1,5 +1,7 @@
 # n8n with Docker Compose
 
+For deployment on Render, see [Render deployment](README_RENDER.md).
+
 This project runs n8n in queue mode with PostgreSQL, Redis, a dedicated worker, and a private TypeScript custom-node package. Docker Compose keeps the services on a private network and stores their data in named volumes.
 
 ## Requirements
@@ -41,6 +43,8 @@ docker compose up -d --scale n8n-worker=2
 ```
 
 ## Develop the custom node
+
+Community node installation is enabled for both n8n and its worker, including unverified npm packages. In n8n, use **Instance settings → Community nodes → Install** as an Owner or Admin. Install packages from sources you trust. If a newly installed node is unavailable during workflow execution, restart the worker with `docker compose restart n8n-worker`.
 
 The starter node is in `custom-nodes/nodes/HelloWorld/HelloWorld.node.ts`. It adds a **Hello World** node that appends a greeting to each input item.
 

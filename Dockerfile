@@ -18,4 +18,7 @@ ENV N8N_CUSTOM_EXTENSIONS=/opt/n8n-custom
 ENV NODE_PATH=/usr/local/lib/node_modules/n8n/node_modules
 
 COPY --from=custom-node-build --chown=node:node /opt/custom-node/dist/ /opt/n8n-custom/
+COPY --chown=node:node scripts/render/start.cjs /opt/render-start.cjs
 USER node
+ENTRYPOINT ["tini", "--", "node", "/opt/render-start.cjs"]
+CMD []
