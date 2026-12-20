@@ -17,10 +17,6 @@ envVarGroups:
         value: "true"
       - key: N8N_UNVERIFIED_PACKAGES_ENABLED
         value: "true"
-      - key: N8N_COMMUNITY_PACKAGES_MANAGED_BY_ENV
-        value: "true"
-      - key: N8N_COMMUNITY_PACKAGES
-        value: "[]"
 
 services:
   - type: web
@@ -31,66 +27,27 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /healthz
+    disk:
+      name: n8n-data
+      mountPath: /home/node/.n8n
+      sizeGB: 1
     envVars:
       - fromGroup: n8n-shared-settings
       - key: N8N_VERSION
         value: "3.5.6"
       - key: PORT
         value: "5678"
+      - key: NODE_OPTIONS
+        value: "--max-old-space-size=1024"
       - key: RENDER_DATABASE_URL
         fromDatabase:
           name: n8n-postgres
-          property: connectionString
-      - key: RENDER_REDIS_URL
-        fromService:
-          type: keyvalue
-          name: n8n-queue
           property: connectionString
       - key: N8N_DB_BACKUP_HOST
         fromService:
           type: pserv
           name: n8n-db-backup
           property: hostport
-
-  - type: worker
-    name: n8n-worker
-    runtime: docker
-    region: singapore
-    plan: 1c-2g
-    dockerfilePath: ./Dockerfile
-    dockerContext: .
-    dockerCommand: worker
-    envVars:
-      - fromGroup: n8n-shared-settings
-      - key: N8N_VERSION
-        value: "3.5.6"
-      - key: RENDER_DATABASE_URL
-        fromDatabase:
-          name: n8n-postgres
-          property: connectionString
-      - key: RENDER_REDIS_URL
-        fromService:
-          type: keyvalue
-          name: n8n-queue
-          property: connectionString
-      - key: N8N_DB_BACKUP_HOST
-        fromService:
-          type: pserv
-          name: n8n-db-backup
-          property: hostport
-      - key: N8N_PUBLIC_HOSTNAME
-        fromService:
-          type: web
-          name: n8n-web
-          envVarKey: RENDER_EXTERNAL_HOSTNAME
-
-  - type: keyvalue
-    name: n8n-queue
-    region: singapore
-    plan: 256mb
-    ipAllowList: []
-    maxmemoryPolicy: noeviction
-    persistenceMode: journal-snapshot
 
   - type: pserv
     name: n8n-db-backup

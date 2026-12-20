@@ -9,22 +9,19 @@ function required(name) {
 
 async function configure() {
 	const database = new URL(required('RENDER_DATABASE_URL'));
-	const redis = new URL(required('RENDER_REDIS_URL'));
 	const readerPassword = required('N8N_READER_PASSWORD');
 	const readerUser = process.env.N8N_READER_USER || 'n8n_reader';
 	const user = decodeURIComponent(database.username);
 	const password = decodeURIComponent(database.password);
 	const dbName = decodeURIComponent(database.pathname.slice(1));
 	Object.assign(process.env, {
-		EXECUTIONS_MODE: 'queue',
+		EXECUTIONS_MODE: 'regular',
 		DB_TYPE: 'postgresdb',
 		DB_POSTGRESDB_HOST: database.hostname,
 		DB_POSTGRESDB_PORT: database.port || '5432',
 		DB_POSTGRESDB_DATABASE: dbName,
 		DB_POSTGRESDB_USER: user,
 		DB_POSTGRESDB_PASSWORD: password,
-		QUEUE_BULL_REDIS_HOST: redis.hostname,
-		QUEUE_BULL_REDIS_PORT: redis.port || '6379',
 		N8N_DB_VIEWER_HOST: database.hostname,
 		N8N_DB_VIEWER_PORT: database.port || '5432',
 		N8N_DB_VIEWER_DATABASE: dbName,
@@ -36,8 +33,6 @@ async function configure() {
 		N8N_PROTOCOL: 'https',
 		N8N_PROXY_HOPS: '1',
 	});
-	if (redis.password) process.env.QUEUE_BULL_REDIS_PASSWORD = decodeURIComponent(redis.password);
-	if (redis.username) process.env.QUEUE_BULL_REDIS_USERNAME = decodeURIComponent(redis.username);
 	const hostname = process.env.N8N_PUBLIC_HOSTNAME || process.env.RENDER_EXTERNAL_HOSTNAME;
 	if (hostname) {
 		process.env.N8N_HOST = hostname;
@@ -45,7 +40,7 @@ async function configure() {
 		process.env.N8N_EDITOR_BASE_URL = `https://${hostname}/`;
 	}
 
-	// Serialize role provisioning when the web and worker start together.
+	// Serialize role provisioning if multiple instances start together.
 	const pool = new Pool({ connectionString: database.toString(), connectionTimeoutMillis: 15000 });
 	const client = await pool.connect();
 	try {

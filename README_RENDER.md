@@ -1,19 +1,21 @@
 # Deploy n8n on Render
 
-The `render.yaml` Blueprint creates a web service, a queue worker, Render Postgres, Redis-compatible Key Value, and a private backup service in Singapore. The services use paid compute plans. Review the estimated charges in Render before applying the Blueprint.
+The `render.yaml` Blueprint creates one n8n web service in regular mode, Render Postgres, and a private backup service in Singapore. The services use paid compute plans. Review the estimated charges in Render before applying the Blueprint. Queue workers and Key Value can be added later.
 
 ## Deploy
 
 1. Push this repository to GitHub. Make sure `render.yaml`, `Dockerfile`, `custom-nodes/`, and `scripts/` are included.
 2. Open [Render Dashboard](https://dashboard.render.com/), choose **New → Blueprint**, and connect the repository and branch containing `render.yaml`.
-3. Review the services and plans, then apply the Blueprint. Render builds the n8n and backup images and provisions the database and queue.
+3. Review the services and plans, then apply the Blueprint. Render builds the n8n and backup images and provisions the database.
 4. Open the URL of **n8n-web** after its health check passes and complete owner setup. Webhook URLs use the Render hostname automatically.
 
-The Blueprint generates shared encryption, reader, and backup secrets in the `n8n-shared-settings` environment group. Keep the encryption key safe. The web and worker must use the same key.
+The Blueprint generates shared encryption, reader, and backup secrets in the `n8n-shared-settings` environment group. Keep the encryption key safe. The web service uses a 1 CPU / 2 GB plan with a 1024 MB JavaScript heap limit.
+
+For an existing Blueprint, sync the updated configuration. Render keeps removed resources intact. After verifying n8n works, review and manually delete the old worker and Key Value in the Dashboard if they are no longer needed. Preserve the existing Postgres database and encryption key.
 
 ## Community packages
 
-Set `N8N_COMMUNITY_PACKAGES` in the `n8n-shared-settings` environment group to a JSON array, for example `[{"name":"n8n-nodes-example","version":"1.2.3"}]`, then redeploy both `n8n-web` and `n8n-worker`. Replace the example with a real npm package and version. For unverified packages, supply the npm integrity checksum in the `checksum` field as required by n8n. Keep the value in `render.yaml` updated for future Blueprint syncs. Both services install the declared packages on startup. The Community nodes page is read-only while environment management is enabled. Removing a package from the list removes it on the next startup. Review existing packages before enabling this mode on an instance with installed community nodes.
+Install trusted packages from **Instance settings → Community nodes** as the owner. The web service has a 1 GB persistent disk mounted at `/home/node/.n8n` to preserve installed packages across redeploys. If upgrading from the previous Blueprint, remove `N8N_COMMUNITY_PACKAGES_MANAGED_BY_ENV` or set it to `false` in the environment group and web service before using the UI. Check existing packages before restarting.
 
 ## Existing data and backups
 
@@ -23,4 +25,4 @@ The **n8n Database Viewer** node connects automatically on Render. Its **Full Po
 
 The viewer provisions a read-only PostgreSQL role on startup. The database user supplied by Render must be allowed to create roles and grant access to its tables. If startup fails, inspect the web and worker logs for the role provisioning error.
 
-For a custom domain, set `N8N_PUBLIC_HOSTNAME` to the domain without `https://` in both web and worker settings, then redeploy both services. Configure the domain in Render first.
+For a custom domain, set `N8N_PUBLIC_HOSTNAME` to the domain without `https://` in web settings, then redeploy. Configure the domain in Render first.
