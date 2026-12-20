@@ -6,45 +6,32 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+    - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test:
+      - CMD-SHELL
+      - pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}
       interval: 5s
       timeout: 5s
       retries: 10
     restart: unless-stopped
-
-  redis:
-    image: redis:7-alpine
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-    restart: unless-stopped
-
   n8n:
-    image: local-n8n:${N8N_VERSION:-latest}
+    image: local-n8n:${N8N_VERSION:-3.5.6}
     build:
       context: .
       args:
-        N8N_VERSION: ${N8N_VERSION:-latest}
+        N8N_VERSION: ${N8N_VERSION:-3.5.6}
     ports:
-      - "5678:5678"
+    - 5678:5678
     environment:
-      EXECUTIONS_MODE: queue
-      N8N_COMMUNITY_PACKAGES_ENABLED: "true"
-      N8N_UNVERIFIED_PACKAGES_ENABLED: "true"
+      EXECUTIONS_MODE: regular
+      N8N_COMMUNITY_PACKAGES_ENABLED: 'true'
       DB_TYPE: postgresdb
       DB_POSTGRESDB_HOST: postgres
       DB_POSTGRESDB_PORT: 5432
       DB_POSTGRESDB_DATABASE: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
       DB_POSTGRESDB_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
       DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-      QUEUE_BULL_REDIS_HOST: redis
-      QUEUE_BULL_REDIS_PORT: 6379
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY in .env}
       N8N_DB_VIEWER_HOST: postgres
       N8N_DB_VIEWER_PORT: 5432
@@ -55,61 +42,24 @@ services:
       N8N_DB_BACKUP_TOKEN: ${N8N_DB_BACKUP_TOKEN:?Set N8N_DB_BACKUP_TOKEN in .env}
       GENERIC_TIMEZONE: ${GENERIC_TIMEZONE:-Asia/Ho_Chi_Minh}
       TZ: ${GENERIC_TIMEZONE:-Asia/Ho_Chi_Minh}
+      N8N_PYTHON_ENABLED: 'false'
+      N8N_CONCURRENCY_PRODUCTION_LIMIT: '1'
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_SAVE_ON_ERROR: all
+      EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS: 'false'
+      EXECUTIONS_DATA_PRUNE: 'true'
+      EXECUTIONS_DATA_MAX_AGE: '72'
+      EXECUTIONS_DATA_PRUNE_MAX_COUNT: '500'
     volumes:
-      - n8n_data:/home/node/.n8n
+    - n8n_data:/home/node/.n8n
     depends_on:
       postgres:
-        condition: service_healthy
-      redis:
         condition: service_healthy
       n8n-db-reader-setup:
         condition: service_completed_successfully
       n8n-db-backup:
         condition: service_started
     restart: unless-stopped
-
-  n8n-worker:
-    image: local-n8n:${N8N_VERSION:-latest}
-    build:
-      context: .
-      args:
-        N8N_VERSION: ${N8N_VERSION:-latest}
-    command: worker
-    environment:
-      EXECUTIONS_MODE: queue
-      N8N_COMMUNITY_PACKAGES_ENABLED: "true"
-      N8N_UNVERIFIED_PACKAGES_ENABLED: "true"
-      DB_TYPE: postgresdb
-      DB_POSTGRESDB_HOST: postgres
-      DB_POSTGRESDB_PORT: 5432
-      DB_POSTGRESDB_DATABASE: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
-      DB_POSTGRESDB_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
-      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-      QUEUE_BULL_REDIS_HOST: redis
-      QUEUE_BULL_REDIS_PORT: 6379
-      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY in .env}
-      N8N_DB_VIEWER_HOST: postgres
-      N8N_DB_VIEWER_PORT: 5432
-      N8N_DB_VIEWER_DATABASE: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
-      N8N_DB_VIEWER_USER: ${N8N_READER_USER:-n8n_reader}
-      N8N_DB_VIEWER_PASSWORD: ${N8N_READER_PASSWORD:?Set N8N_READER_PASSWORD in .env}
-      N8N_DB_BACKUP_URL: http://n8n-db-backup:8787
-      N8N_DB_BACKUP_TOKEN: ${N8N_DB_BACKUP_TOKEN:?Set N8N_DB_BACKUP_TOKEN in .env}
-      GENERIC_TIMEZONE: ${GENERIC_TIMEZONE:-Asia/Ho_Chi_Minh}
-      TZ: ${GENERIC_TIMEZONE:-Asia/Ho_Chi_Minh}
-    volumes:
-      - n8n_data:/home/node/.n8n
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      n8n-db-reader-setup:
-        condition: service_completed_successfully
-      n8n-db-backup:
-        condition: service_started
-    restart: unless-stopped
-
   n8n-db-reader-setup:
     image: postgres:16-alpine
     depends_on:
@@ -124,10 +74,11 @@ services:
       N8N_READER_USER: ${N8N_READER_USER:-n8n_reader}
       N8N_READER_PASSWORD: ${N8N_READER_PASSWORD:?Set N8N_READER_PASSWORD in .env}
     volumes:
-      - ./scripts:/setup:ro
-    entrypoint: ["/bin/sh", "/setup/run_n8n_reader_setup.sh"]
-    restart: "no"
-
+    - ./scripts:/setup:ro
+    entrypoint:
+    - /bin/sh
+    - /setup/run_n8n_reader_setup.sh
+    restart: 'no'
   n8n-db-backup:
     image: local-n8n-db-backup:latest
     build:
@@ -144,10 +95,8 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       N8N_DB_BACKUP_TOKEN: ${N8N_DB_BACKUP_TOKEN:?Set N8N_DB_BACKUP_TOKEN in .env}
     expose:
-      - "8787"
+    - '8787'
     restart: unless-stopped
-
 volumes:
-  postgres_data:
-  redis_data:
-  n8n_data:
+  postgres_data: null
+  n8n_data: null

@@ -1,88 +1,20 @@
 # n8n with Docker Compose
 
-For deployment on Render, see [Render deployment](README_RENDER.md).
+The local stack runs n8n in regular mode with PostgreSQL, a read-only database viewer and an on-demand backup endpoint. No Redis or worker is required. For Render Free, read [the deployment guide](README_RENDER.md).
 
-This project runs n8n in queue mode with PostgreSQL, Redis, a dedicated worker, and a private TypeScript custom-node package. Docker Compose keeps the services on a private network and stores their data in named volumes.
+## Start locally
 
-## Requirements
+1. Copy `.env.example` to `.env` and replace all placeholders. Keep the encryption key unchanged after saving credentials.
+2. Run `docker compose up -d --build`.
+3. Open [n8n locally](http://localhost:5678).
+4. Inspect status with `docker compose ps` and logs with `docker compose logs -f n8n`.
 
-- Docker Desktop (Windows/macOS) or Docker Engine with the Compose plugin
-- Git, if you are cloning this repository
+The existing named PostgreSQL and n8n volumes are retained. Do not use `docker compose down -v` on data you need. If upgrading from the old queue setup, first allow running executions to finish and stop the old worker. Old Redis and worker containers may remain as orphans until explicitly removed.
 
-## Start
+## Custom nodes
 
-1. Copy `.env.example` to `.env`.
-2. Set a strong PostgreSQL password and generate a unique encryption key. For example, with OpenSSL:
+Edit TypeScript under `custom-nodes/nodes/`, register compiled node paths in `custom-nodes/package.json`, and rebuild with `docker compose up -d --build n8n`. The multi-stage build compiles the nodes into the official n8n image. The Database Viewer uses a separate read-only PostgreSQL role in local Compose. Its backup operation calls the local private backup service. Treat exports and database rows as sensitive.
 
-   ```sh
-   openssl rand -hex 32
-   ```
+The Docker image pins n8n to 3.5.6 by default. Set `N8N_VERSION` in `.env` only after checking compatibility and backing up. Python Code execution is disabled. Production concurrency is limited to one and execution retention is reduced. Manual executions can still run concurrently.
 
-   Keep the encryption key safe and unchanged after n8n has saved credentials. Losing or changing it prevents n8n from decrypting those credentials.
-3. Build the custom n8n image and start the services:
-
-   ```sh
-   docker compose up -d --build
-   ```
-4. Open [http://localhost:5678](http://localhost:5678) and complete the n8n owner setup.
-
-On Windows PowerShell, copy the sample with `Copy-Item .env.example .env` before editing `.env`.
-
-## Useful commands
-
-```sh
-docker compose ps
-docker compose logs -f n8n n8n-worker
-docker compose down
-```
-
-Scale workers when more execution capacity is needed:
-
-```sh
-docker compose up -d --scale n8n-worker=2
-```
-
-## Develop the custom node
-
-Community node installation is enabled for both n8n and its worker, including unverified npm packages. In n8n, use **Instance settings → Community nodes → Install** as an Owner or Admin. Install packages from sources you trust. If a newly installed node is unavailable during workflow execution, restart the worker with `docker compose restart n8n-worker`.
-
-The starter node is in `custom-nodes/nodes/HelloWorld/HelloWorld.node.ts`. It adds a **Hello World** node that appends a greeting to each input item.
-
-1. Edit or add a node under `custom-nodes/nodes/`.
-2. Register each compiled node path in `custom-nodes/package.json` under `n8n.nodes`.
-3. Rebuild and restart both n8n services:
-
-   ```sh
-   docker compose up -d --build --force-recreate n8n n8n-worker
-   ```
-
-The Docker build installs the n8n node CLI, compiles the TypeScript package, and copies its `dist` files into a custom n8n image. Both the main process and workers use that same image, so the node is available in the editor and when workflows execute. The Docker image build needs internet access the first time to install the CLI.
-
-For local node development with watch mode, install Node.js 24 or newer, then run these commands from `custom-nodes`:
-
-```sh
-npm install
-npm run dev
-```
-
-The CLI starts a development n8n instance; use a separate development database/volume if you don't want to share production workflows.
-
-### Browse the n8n PostgreSQL database
-
-The **n8n Database Viewer** custom node connects automatically using Compose environment settings; you don't need to create a credential in the UI or enter the container. It offers four operations:
-
-- **List Tables** and **Read Rows**: browse n8n's PostgreSQL data. Reads are capped at 500 rows and it doesn't accept arbitrary SQL. Compose creates a separate PostgreSQL login with `SELECT` privileges automatically.
-- **Full PostgreSQL Backup**: downloads a PostgreSQL custom-format `.dump` file through the workflow execution output.
-- **Export Workflows and Credentials**: emits the n8n CLI backup files as workflow binary outputs. Credentials are encrypted; restore them with the same `N8N_ENCRYPTION_KEY`.
-
-Add the node to a workflow and select an operation. For browsing, `public` / `workflow_entity` contains saved workflows. Treat backup outputs as sensitive. A full database dump doesn't include the `.n8n` data volume or `.env`; preserve those too, especially the encryption key. Workflow/credential exports don't include execution history or instance settings.
-
-`docker compose down` preserves named volumes. To permanently delete the database, Redis queue, and n8n local data, use `docker compose down -v`.
-
-## Configuration
-
-- `N8N_VERSION` selects the n8n image tag; it defaults to `latest`. For repeatable deployments, set it to a specific n8n version in `.env` and update it deliberately.
-- `Dockerfile` builds the private node package into the n8n image. The node source and package metadata live in `custom-nodes/`.
-- PostgreSQL and n8n data are persisted in Docker named volumes.
-- Port `5678` is published on the host. Do not expose this setup directly to the public internet without adding HTTPS, authentication/access controls, and the required public webhook URL configuration.
-- `.env` contains local secrets and is excluded from Git. Commit changes to `.env.example` only when updating the required variable template.
+Never commit `.env`. Preserve PostgreSQL backups, the exact encryption key and the n8n data volume separately. Do not expose local HTTP directly to the internet.

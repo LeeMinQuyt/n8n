@@ -22,9 +22,9 @@
     ]
   },
   "devDependencies": {
-    "@n8n/node-cli": "*"
+    "@n8n/node-cli": "1.6.5"
   },
   "peerDependencies": {
-    "n8n-workflow": "*"
+    "n8n-workflow": "3.5.3"
   }
 }

@@ -177,7 +177,7 @@ export class N8nDatabaseViewer implements INodeType {
 			database: N8N_DB_VIEWER_DATABASE,
 			user: N8N_DB_VIEWER_USER,
 			password: N8N_DB_VIEWER_PASSWORD,
-			ssl: false,
+			ssl: process.env.N8N_DB_VIEWER_SSL === 'true' ? { rejectUnauthorized: true } : false,
 			connectionTimeoutMillis: 5000,
 			query_timeout: 10000,
 			statement_timeout: 10000,
